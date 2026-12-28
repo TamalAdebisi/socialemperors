@@ -4,6 +4,17 @@ Calls made on the owner's behalf while building, newest first, so any of
 them can be found and reversed. The big, agreed decisions are in
 [ROADMAP.md](ROADMAP.md#decisions-so-far).
 
+## 28 December 2026: collection pieces from the admin page
+
+The owner asked to give a player, and themselves, the piece of the Bahamut
+Heart they lacked. An empire's admin page now has "Give or take a
+collection piece" beside the cash box: any piece of any collection, one at
+a time, with how many the empire has. It changes the server's own copy, as
+the cash box does, so it needs no restart and nobody has to stop playing;
+the player's game shows it once reloaded. Each change goes in the server's
+log. Who gets what stays the owner's click: nothing is given by the code.
+Test: `e2e/tests/admin-cash.mjs`.
+
 ## 28 December 2026: the hard islands drop only the pieces still missing
 
 A player had earned both Bahamuts and lacked one piece of the Bahamut

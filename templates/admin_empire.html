@@ -37,6 +37,26 @@
 	</section>
 
 	<section>
+		<h2>Give or take a collection piece</h2>
+		<p class="muted">One at a time; the number is how many they have. It counts at once, even while they play;
+			a game already open shows it the next time it's opened or reloaded.</p>
+		<form class="inline piece" method="post" action="{{ url_for('admin.change_piece', pid=empire.pid) }}">
+			<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+			<select name="piece" required aria-label="Collection piece to give or take">
+				<option value="">Pick a piece</option>
+				{% for collection in collections %}
+				<optgroup label="{{ collection.name }}">
+					{% for piece in collection.pieces %}<option value="{{ piece.value }}">{{ piece.name }} ({{ piece.held }})</option>
+					{% endfor %}
+				</optgroup>
+				{% endfor %}
+			</select>
+			<button class="button small gold" name="way" value="give">Give</button>
+			<button class="button small plain" name="way" value="take">Take</button>
+		</form>
+	</section>
+
+	<section>
 		<h2>Everything saved</h2>
 		<p class="muted">The save as the server keeps it, to look at when a player reports a problem.</p>
 		<pre>{{ raw }}</pre>

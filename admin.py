@@ -1,7 +1,7 @@
 """
 The admin page (/admin): the bug radar, finding an account, resetting its
 password, deleting it or one of its empires, looking inside an empire, and
-giving or taking an empire's cash.
+giving or taking an empire's cash or collection pieces.
 
 Only the accounts named in SE_ADMINS can open it; for everyone else it doesn't
 exist (404). Every form carries a CSRF token (csrf.py), and every action is
@@ -17,6 +17,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, sessi
 
 import accounts
 import csrf
+import game_collections
 import radar
 import sessions
 import tutorial
@@ -156,15 +157,23 @@ def delete_account(user_id):
     return redirect(url_for("admin.home", done=f"Deleted {user['username']} and {gone} empire(s)."))
 
 
+def _pieces(save: dict) -> list:
+    """Every collection, rarest (the Bahamuts') first, with how many of each piece the empire has."""
+    return [{"name": name, "pieces": [{"value": f"{collection}-{i}", "name": piece, "held": game_collections.held(save, collection, i)}
+                                      for i, piece in enumerate(pieces, 1)]}
+            for collection, (name, pieces) in sorted(game_collections.names().items(), reverse=True)]
+
+
 def _empire_page(pid: str, status=200, **shown):
     with sessions.LOCK:
         if sessions.session(pid) is None:
             abort(404)
         empire = _empire(pid)
         raw = json.dumps(sessions.session(pid), indent=1, sort_keys=True)
+        collections = _pieces(sessions.session(pid))
     owner = sessions.storage().get_user(empire["owner"]) if empire["owner"] is not None else None
     return render_template("admin_empire.html", admin=g.admin, empire=empire, owner=owner, raw=raw,
-                           cash_limit=CASH_LIMIT, **shown), status
+                           cash_limit=CASH_LIMIT, collections=collections, **shown), status
 
 
 @admin.route("/empire/<pid>")
@@ -204,6 +213,40 @@ def change_cash(pid):
     _log(f"{'gave' if gave else 'took'} {amount} cash {'to' if gave else 'from'} the empire {name} ({pid}): "
          f"{before} before, {after} now")
     done = f"{'Gave' if gave else 'Took'} {amount:,} cash: {before:,} → {after:,}."
+    return redirect(url_for("admin.empire", pid=pid, done=done))
+
+
+@admin.route("/empire/<pid>/piece", methods=["POST"])
+def change_piece(pid):
+    """Give an empire one collection piece, or take one back: on the save the
+    server holds, as change_cash does."""
+    way = request.form.get("way")
+    names = game_collections.names()
+    try:
+        collection, piece = (int(part) for part in request.form.get("piece", "").split("-"))
+    except ValueError:
+        collection = piece = 0
+    with sessions.LOCK:
+        save = sessions.session(pid)
+        if save is None:
+            abort(404)
+        name = sessions.save_info(pid)["name"]
+        if way not in ("give", "take") or collection not in names or not 1 <= piece <= game_collections.PIECES:
+            error = "Pick a collection piece to give or take."
+        else:
+            title = f"{names[collection][1][piece - 1]} ({names[collection][0]})"
+            before = game_collections.held(save, collection, piece)
+            error = f"{name} has no {title}." if way == "take" and before < 1 else None
+        if not error:
+            game_collections.change_piece(save, collection, piece, 1 if way == "give" else -1)
+            after = game_collections.held(save, collection, piece)
+            sessions.save_session(pid)
+    if error:
+        return _empire_page(pid, 400, error=error)
+    gave = way == "give"
+    _log(f"{'gave' if gave else 'took'} the piece {title} {'to' if gave else 'from'} the empire {name} ({pid}): "
+         f"{before} before, {after} now")
+    done = f"{'Gave' if gave else 'Took'} {title}: {before} → {after}."
     return redirect(url_for("admin.empire", pid=pid, done=done))
 
 

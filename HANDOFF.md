@@ -38,6 +38,10 @@ follow below; status-only receipt edits change no game, art or test file.
 
 ### Current status
 
+- **Collection pieces from the admin page (28 December).** The owner asked
+  to give a player and themselves a piece of the Heart: an empire's admin
+  page gives or takes any piece (`admin.change_piece`), as the cash box
+  does cash. Test `e2e/tests/admin-cash.mjs`.
 - **Only missing pieces on the hard islands (28 December).** A player with
   both Bahamuts kept finding their pieces while lacking one of the Heart's.
   Hardcore and god islands now drop only pieces still missing
@@ -177,7 +181,7 @@ follow below; status-only receipt edits change no game, art or test file.
   gives or takes cash on the server's own copy, so it needs no restart.
   An empire changed in the database alone, while the server runs, is
   written over by the server's copy: use the box, or restart at once. See DECISIONS.md (20 October). Test
-  `e2e/tests/admin-cash.mjs` (site pages only: it needs no art).
+  `e2e/tests/admin-cash.mjs`.
 
 - **Weekly tournament prizes wait for the end of the week (19 October).**
   The owner asked: the server paid each player as their own weekly room

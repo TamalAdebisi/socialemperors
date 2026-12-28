@@ -2,7 +2,7 @@
 The admin page and the bug radar: only admins get in, the radar counts what
 players' games ask that the server can't do, and an admin can reset a
 password, delete an account or an empire for good, and give or take an
-empire's cash.
+empire's cash or collection pieces.
 
 Run from the repository folder:  python -m unittest discover tests
 """
@@ -22,6 +22,7 @@ import server
 import accounts
 import admin
 import config_env
+import game_collections
 import radar
 import sessions
 import storage
@@ -280,6 +281,56 @@ class AdminTest(unittest.TestCase):
         self.assertEqual(reply.status_code, 400)
         self.assertEqual(self.cash(), before)
         self.assertEqual(self.form("/admin/empire/no-such-empire/cash", amount="5", way="give").status_code, 404)
+
+    def pieces(self):
+        return [game_collections.held(sessions.session(self.pid), 23, piece) for piece in range(1, 6)]
+
+    def test_giving_and_taking_a_collection_piece(self):
+        page = self.admin.get(f"/admin/empire/{self.pid}").get_data(as_text=True)
+        self.assertIn('<option value="23-4">Red Pearl (0)</option>', page)
+        self.assertEqual(page.count("<optgroup"), 23)
+        reply = self.form(f"/admin/empire/{self.pid}/piece", piece="23-4", way="give")
+        self.assertEqual(reply.status_code, 302)  # so a reload can't give it twice
+        page = self.admin.get(reply.headers["Location"]).get_data(as_text=True)
+        self.assertIn("Gave Red Pearl (Supreme Heart): 0 → 1.", page)
+        self.assertIn('<option value="23-4">Red Pearl (1)</option>', page)
+        self.assertEqual(self.pieces(), [0, 0, 0, 1, 0])
+        # the server's own copy changed, so it's the one saved; and what the game loads next
+        sessions.flush()
+        stored = sessions.storage()._query("SELECT data FROM villages WHERE pid = ?", (self.pid,))
+        self.assertEqual(json.loads(stored[0]["data"])["privateState"]["collections"][23], [0, 0, 0, 0, 1, 0])
+        key = accounts.make_game_token(self.pid)
+        loaded = self.player.post(f"{server.DYNAMIC}/get_player_info.php?USERID={self.pid}&user_key={key}")
+        self.assertEqual(loaded.get_json()["privateState"]["collections"][23], [0, 0, 0, 0, 1, 0])
+
+        # With the other four found, the Heart can be exchanged, as if all had been.
+        for piece in (1, 2, 3, 5):
+            command(self.pid, batch(("add_collectable", [23, piece])))
+        command(self.pid, batch(("finish_collection", [23])))
+        self.assertEqual(self.pieces(), [0, 0, 0, 0, 0])
+
+        self.form(f"/admin/empire/{self.pid}/piece", piece="1-2", way="give")
+        self.form(f"/admin/empire/{self.pid}/piece", piece="1-2", way="take")
+        self.assertEqual(game_collections.held(sessions.session(self.pid), 1, 2), 0)
+
+    def test_piece_slips_are_refused(self):
+        for fields in ({"piece": "", "way": "give"}, {"piece": "24-1", "way": "give"}, {"piece": "0-1", "way": "give"},
+                       {"piece": "23-0", "way": "give"}, {"piece": "23-6", "way": "give"}, {"piece": "heart", "way": "give"},
+                       {"piece": "23-4-1", "way": "give"}, {"piece": "23-4"}, {"piece": "23-4", "way": "steal"},
+                       {"piece": "23-4", "way": "take"}):  # none to take
+            reply = self.form(f"/admin/empire/{self.pid}/piece", **fields)
+            self.assertEqual(reply.status_code, 400, fields)
+            self.assertIn('class="error"', reply.get_data(as_text=True))
+        self.assertEqual(self.pieces(), [0, 0, 0, 0, 0])
+
+    def test_only_admins_give_pieces(self):
+        page = self.player.get("/").get_data(as_text=True)
+        token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
+        fields = {"piece": "23-4", "way": "give"}
+        self.assertEqual(self.player.post(f"/admin/empire/{self.pid}/piece", data=fields | {"csrf": token}).status_code, 404)
+        self.assertEqual(self.admin.post(f"/admin/empire/{self.pid}/piece", data=fields).status_code, 400)  # no token
+        self.assertEqual(self.pieces(), [0, 0, 0, 0, 0])
+        self.assertEqual(self.form("/admin/empire/no-such-empire/piece", **fields).status_code, 404)
 
     def test_a_save_under_way_cant_bring_it_back(self):
         """The background saver copies the empire, then writes it: if the

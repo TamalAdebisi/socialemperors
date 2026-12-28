@@ -26,6 +26,7 @@ prices from its own table, not from the client.
 
 import economy
 import inventory
+from get_game_config import get_game_config
 
 PIECES = 5
 
@@ -95,6 +96,32 @@ def price(save: dict, collection: int) -> int:
         return full
     found = sum(1 for piece in range(1, PIECES + 1) if row[piece] > 0)
     return max(full - found, 1)
+
+
+def names() -> dict:
+    """The game's names: {collection: (its name, [its five pieces' names])}.
+    As the client looks them up (client/src/rules/collections.ts, pieceLines)."""
+    lines = {int(line["id"]): line["text"] for line in get_game_config().get("localization_strings", [])
+             if isinstance(line, dict)}  # a config patch adds a few (level up tips) each wrapped in a list
+    found = {}
+    for collection in REWARDS:
+        if collection > 20:  # the Bahamuts' are elsewhere, their collections' names in another order
+            title, first = {21: 1385, 22: 1384, 23: 1386}[collection], 1369 + (collection - 21) * PIECES
+        else:
+            title, first = 319 + collection, 340 + (collection - 1) * PIECES
+        found[collection] = (lines.get(title) or f"Collection {collection}",
+                             [lines.get(first + i) or f"Piece {i + 1}" for i in range(PIECES)])
+    return found
+
+
+def held(save: dict, collection: int, piece: int) -> int:
+    return int(_rows(save)[collection][piece])
+
+
+def change_piece(save: dict, collection: int, piece: int, by: int) -> None:
+    """An admin giving a piece or taking one back (admin.py)."""
+    row = _rows(save)[collection]
+    row[piece] = max(int(row[piece]) + by, 0)
 
 
 def add_piece(save: dict, collection: int, piece: int) -> str:

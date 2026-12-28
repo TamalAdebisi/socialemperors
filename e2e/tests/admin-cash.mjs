@@ -1,8 +1,9 @@
-// The admin's cash box (admin.py, change_cash): on an empire's admin page,
+// The admin's boxes (admin.py, change_cash and change_piece). Cash: on an empire's admin page,
 // the admin gives a player cash and takes some back. The page says what
 // changed and shows the new amount, and the game gets it from the server.
 // Taking more than the empire has is refused, and a player who isn't an
-// admin can't open the page. Site pages only: the game isn't opened.
+// admin can't open the page. Collection pieces: the admin picks one and gives
+// it to a player, whose collections window shows it, or takes it back.
 
 import assert from "node:assert/strict";
 import { ADMIN } from "../lib.mjs";
@@ -62,4 +63,26 @@ export default async function adminCash({ newPlayer }) {
   // Reloading the page after a change shows it again, without changing the cash twice.
   await page.reload();
   assert.equal(await cash(), before + 20);
+
+  // A collection piece, to a player whose game is open: it shows once reloaded.
+  const collector = await newPlayer();
+  await page.goto(`${admin.base}/admin/empire/${collector.settings.userId}`);
+  const pieces = page.locator("form.piece");
+  const move = async (way) => {
+    await pieces.getByRole("combobox").selectOption("23-4");
+    await pieces.getByRole("button", { name: way, exact: true }).click();
+    await page.waitForLoadState();
+    return (await page.locator(".done").textContent()).trim();
+  };
+  assert.equal(await move("Give"), "Gave Red Pearl (Supreme Heart): 0 → 1.");
+  await admin.shot("piece-given");
+  await collector.reload();
+  await collector.menu("Army");
+  await collector.press("Collections");
+  const panel = collector.page.getByRole("dialog", { name: "Collections", exact: true });
+  await panel.waitFor({ state: "visible" });
+  for (let i = 0; i < 7; i++) await panel.getByRole("button", { name: "Next", exact: true }).click();
+  assert.equal(await panel.locator('[data-collection="23"] .collection-pieces').innerText(), "×0\n×0\n×0\n×1\n×0");
+  await collector.shot("piece-window");
+  assert.equal(await move("Take"), "Took Red Pearl (Supreme Heart): 1 → 0.");
 }
