@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { CollectionBook } from "./collectionBook.ts";
 import { addPiece, battleSource, harvestLoot, loot, pieceFrame, pieceLines } from "./collections.ts";
 
 /** A random that gives these numbers in turn. */
@@ -98,6 +99,24 @@ test("a hardcore or god island: only the Bahamuts' pieces, and half as often", (
   assert.ok(found[21] > 850 && found[21] < 1150, `${found[21]} Golden`);
   assert.ok(found[22] > 850 && found[22] < 1150, `${found[22]} Red`);
   assert.ok(found[23] > 400 && found[23] < 600, `${found[23]} Heart`);
+});
+
+test("a hardcore or god island drops only the pieces still missing", () => {
+  // Both Bahamuts earned; the Heart lacks its fourth, the Red Pearl.
+  const book = new CollectionBook({
+    collections: [[], ...Array.from({ length: 20 }, () => [0, 0, 0, 0, 0, 0]), [1, 2, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 1, 3, 1, 0, 1]],
+    collectionsCompleted: [21, 22],
+  });
+  const wanted = (piece: { collection: number; piece: number }) => book.wants(piece);
+  const RED_PEARL = { collection: 23, piece: 4 };
+  for (const pick of [0, 0.3, 0.5, 0.99]) {
+    assert.deepEqual(loot("hardcore", "h", rolls(0.004, 0.4, pick), wanted), RED_PEARL, "every Heart roll is the missing one");
+    assert.equal(loot("hardcore", "h", rolls(0.01, 0.4, pick), wanted), null, "an earned Bahamut's pieces are gone, and nothing takes their place");
+  }
+  assert.equal(loot("hardcore", "h", rolls(0.004, 0.5, 0), wanted), null, "the odds of a Heart roll are the same");
+  // Found: the Heart is whole, and nothing is left to drop until it's exchanged.
+  book.found(RED_PEARL);
+  assert.equal(loot("hardcore", "h", rolls(0.004, 0.4, 0), wanted), null);
 });
 
 test("every collection's pieces come from somewhere", () => {

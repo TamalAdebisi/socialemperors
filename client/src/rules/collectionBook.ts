@@ -7,6 +7,11 @@ import type { Town } from "./town.ts";
 export const COLLECTION_REWARDS = [176, 177, 178, 179, 180, 551, 546, 544, 552, 553,
   206, 207, 208, 209, 124, 561, 562, 563, 564, 565, 875, 853, 1410];
 
+/** The sets from the hardcore and god islands: the Golden and Red Bahamuts, and the Bahamut Heart. */
+const BAHAMUTS = [21, 22, 23];
+/** Those that can be finished one time only (game_collections.py, ONCE_ONLY). */
+const ONCE_ONLY = [21, 22];
+
 export class CollectionBook {
   readonly rows: number[][];
   readonly completed: number[];
@@ -28,6 +33,19 @@ export class CollectionBook {
     if (this.rows[collection] && piece >= 1 && piece <= 5) this.rows[collection][piece]++;
   }
 
+  /**
+   * Whether a fight may still drop this piece (DECISIONS.md, 28 December
+   * 2026). Of the Bahamuts' sets, one held already doesn't drop again, nor
+   * any of a Bahamut already earned, which can't be earned twice. The Heart
+   * can: once exchanged, its pieces are missing, and so drop, again. The
+   * other sets repeat as in the original.
+   */
+  wants({ collection, piece }: Piece): boolean {
+    if (!BAHAMUTS.includes(collection)) return true;
+    const earned = ONCE_ONLY.includes(collection) && (this.rows[collection][0] > 0 || this.completed.includes(collection));
+    return !earned && this.rows[collection][piece] === 0;
+  }
+
   price(id: number): number {
     if (id === 10) return 15;
     if (id === 20) return 20;
@@ -38,12 +56,12 @@ export class CollectionBook {
 
   canExchange(id: number): boolean {
     return Boolean(this.rows[id]?.slice(1).every((n) => n > 0)) &&
-      !([21, 22].includes(id) && this.completed.includes(id));
+      !(ONCE_ONLY.includes(id) && this.completed.includes(id));
   }
 
   canBuy(id: number): boolean {
     return id >= 1 && id <= 22 && !this.rows[id][0] &&
-      !([21, 22].includes(id) && this.completed.includes(id));
+      !(ONCE_ONLY.includes(id) && this.completed.includes(id));
   }
 
   finish(town: Town, id: number, cash: boolean): Command | null {

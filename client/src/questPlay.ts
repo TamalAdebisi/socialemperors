@@ -12,6 +12,7 @@ import { BattleLoot } from "./battleLoot.ts";
 import { CommandSender } from "./net/commands.ts";
 import type { GameServer, PageSettings } from "./net/server.ts";
 import { Battle, ENEMY, FPS, SUBCAT, type Fighter } from "./rules/battle.ts";
+import { CollectionBook } from "./rules/collectionBook.ts";
 import { itemsById, type ItemInfo } from "./rules/config.ts";
 import { mapArea, unitPoint, type Point } from "./rules/geometry.ts";
 import islandData from "./rules/islands.json" with { type: "json" };
@@ -125,10 +126,12 @@ export async function playQuest(settings: PageSettings, server: GameServer, ques
   // Special moves (rules/specials.ts): the heroes' by themselves, the special units' on buttons.
   const specials = new Specials(battle, specialsTable as unknown as SpecialsTable, items, random);
   const view = new BattleView(art, battle, (effect) => sound.play(effect));
-  // A hardcore or god island's pieces are the Bahamuts' (rules/collections.ts).
+  // A hardcore or god island's pieces are the Bahamuts' (rules/collections.ts), and only those still missing.
+  const collected = new CollectionBook(privateState);
   const lines = new Map(((config.localization_strings ?? []) as { id: number; text: string }[]).map((l) => [Number(l.id), l.text]));
   loot = new BattleLoot({ fight: island.kind === "hardcore" || island.kind === "god" ? "hardcore" : "quest", race: town.race, view,
-    commands, sheet: `${settings.assetsUrl}/images_new/collectibles_new.png`, line: (id) => lines.get(id) ?? "" });
+    commands, sheet: `${settings.assetsUrl}/images_new/collectibles_new.png`, line: (id) => lines.get(id) ?? "",
+    wanted: (piece) => collected.wants(piece), found: (piece) => collected.found(piece) });
   world.addChild(view.root);
   await view.drawGround(items.get(island.terrain), island.shape);
   await view.load((done, total) => showStatus(`Sailing to the island… ${Math.round((100 * done) / total)}%`));

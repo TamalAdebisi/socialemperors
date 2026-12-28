@@ -2169,6 +2169,9 @@ Flash client does (`battleLoot.ts`):
 - **Hardcore and god islands:** every roll there gives only the Golden
   Bahamut's, Red Bahamut's or Bahamut Heart's pieces, and half the time
   nothing: 1 roll in 100 a Golden or Red piece, 1 in 400 a Heart piece.
+  Only pieces still missing drop: none the player holds, and none of a
+  Bahamut already earned (`CollectionBook.wants`; the owner's rule,
+  DECISIONS.md, 28 December 2026).
 - **Attacks on towns:** an enemy unit's fall that paid gold.
 - **At home** (raids, camps): any enemy unit's fall. Not in survival,
   tournaments, or a neighbour's town, as in the original.
@@ -2182,7 +2185,8 @@ and `add_collectable` is sent at once, as a spell is, so it stays found if
 the fight is left. The original flew it to the collection panel in quests
 and attacks and dropped it to tap at home. Never in a troll town. Test:
 `e2e/tests/battle-pieces.mjs` (a raider at home, an attack, a troll and
-the chest on the Mysterious Isle, the Bahamuts' pieces on God Isle 1).
+the chest on the Mysterious Isle, the Bahamuts' pieces on God Isle 1, the
+last piece of the Heart on God Isle 2).
 
 **The collections window** opens from Army → Collections, on desktop and
 phone. It shows three collections a page, five original piece pictures

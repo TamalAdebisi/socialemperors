@@ -20,6 +20,8 @@ export interface LootParts {
   /** The game's sheet of piece pictures, and its text lines. */
   sheet: string;
   line: (id: number) => string;
+  /** Whether a piece may drop (CollectionBook.wants); any may, without it. */
+  wanted?: (piece: Piece) => boolean;
   /** A piece found, for the town's collections window. */
   found?: (piece: Piece) => void;
 }
@@ -45,7 +47,7 @@ export class BattleLoot {
   roll(fighter: Fighter, prefix = ""): Piece | null {
     const { fight, race, view, commands, sheet } = this.parts;
     const source = battleSource(fight, fighter.item, race);
-    const piece = source ? loot(source, race, this.random) : null;
+    const piece = source ? loot(source, race, this.random, this.parts.wanted) : null;
     if (!piece) {
       return null;
     }

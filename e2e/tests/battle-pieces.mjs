@@ -4,7 +4,8 @@
 // a troll killed and the Treasure Chest opened on the Mysterious Isle, and
 // anything killed on a God Isle, whose pieces are the Bahamuts'. The test
 // chooses the rolls, so each gives a known piece: the game names it, the
-// server keeps it, and the collections window counts it.
+// server keeps it, and the collections window counts it. On the God Isles
+// only the pieces still missing drop.
 
 import assert from "node:assert/strict";
 
@@ -130,6 +131,36 @@ export default async function battlePieces({ newPlayer }) {
   rows = await collections(player);
   assert.equal(count(rows, 21, 1), 1, "Golden Bahamut");
   assert.equal(count(rows, 23, 1), 1, "the Heart, once: the second roll gave none");
+  // A piece held doesn't drop again: the same roll gives the next one missing.
+  await rolls(page, "quest", [0.004, 0.4, 0]);
+  await kill();
+  assert.match(await player.said(FOUND), /Black Scales, of Supreme Heart/);
+
+  // Both Bahamuts earned and the Heart lacking its Red Pearl: the next island drops that piece and no other.
+  const piece = (collection, n) => ({ cmd: "add_collectable", args: [collection, n] });
+  await player.send([
+    ...[2, 3, 4, 5].map((n) => piece(21, n)), ...[1, 2, 3, 4, 5].map((n) => piece(22, n)), piece(23, 3), piece(23, 5),
+    { cmd: "finish_collection", args: [21] }, { cmd: "finish_collection", args: [22] },
+  ]);
+  await page.goto(`${player.base}/client.html?quest=100000091`);  // God Isle 2: the army rests before God Isle 1 again
+  await page.waitForSelector(".quest-team", { timeout: 60_000 });  // the last team is picked already
+  for (let i = 0; i < 3 && await page.locator(".quest-team").count(); i++) {
+    await player.press("Start battle");
+  }
+  await player.loaded();
+  await rolls(page, "quest", [0.01, 0.4, 0]);  // what gave a Golden piece above
+  await kill();
+  await player.wait(1000);
+  await rolls(page, "quest", [0.004, 0.4, 0]);
+  await kill();
+  assert.match(await player.said(FOUND), /Red Pearl, of Supreme Heart/);
+  await player.shot("last-heart-piece");
+  await rolls(page, "quest", [0.004, 0.4, 0]);  // the Heart is whole: nothing left to find
+  await kill();
+  rows = await collections(player);
+  assert.deepEqual(rows[21].map(Number), [1, 0, 0, 0, 0, 0], "no more Golden pieces");
+  assert.deepEqual(rows[22].map(Number), [1, 0, 0, 0, 0, 0], "nor Red ones");
+  assert.deepEqual(rows[23].map(Number), [0, 1, 1, 1, 1, 1], "each piece of the Heart once");
 }
 
 /** The next rolls of a fight's pieces (battleLoot.ts): these numbers, then 0.99 (none, but from a boss or chest). */

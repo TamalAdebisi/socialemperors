@@ -4,6 +4,31 @@ Calls made on the owner's behalf while building, newest first, so any of
 them can be found and reversed. The big, agreed decisions are in
 [ROADMAP.md](ROADMAP.md#decisions-so-far).
 
+## 28 December 2026: the hard islands drop only the pieces still missing
+
+A player had earned both Bahamuts and lacked one piece of the Bahamut
+Heart, yet kept finding pieces of the two dragons, which can't be earned
+twice. The owner agreed that pieces already collected should stop dropping.
+This departs from the original, which dropped them all alike.
+
+- **What stops.** On the hardcore and god islands, a piece the player holds
+  doesn't drop again, and once a Bahamut is earned (exchanged or bought)
+  none of its pieces do.
+- **The odds of a roll stay the original's:** 1 in 100 a Golden or Red
+  piece, 1 in 400 a Heart piece. But every Heart roll now gives a missing
+  piece, so the last one comes 5 times sooner (1 kill in 400, was 1 in
+  2,000). A roll for a Bahamut already earned gives nothing. Giving a Heart
+  piece instead would have made that 1 in 80, too easy for the rarest thing
+  in the game.
+- **The Heart can still be found again:** exchanged, its pieces are missing
+  once more. While all five wait to be exchanged, none drop, and a roll for
+  one gives a missing Golden or Red piece, by the game's rule that a rarity
+  with no pieces gives the next commoner one.
+- **The other 20 collections are as they were:** they can be exchanged again
+  and again, so a second piece is worth having.
+- **The new client only.** The Flash client decides its own drops. Spare
+  pieces found before stay in the save, harmless.
+
 ## 31 October 2026: cheating holes closed, the units book, the graveyard by strength
 
 The owner found a player with two Supreme Bahamut Dragons and asked to

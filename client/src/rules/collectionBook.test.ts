@@ -34,3 +34,22 @@ test("unique collections, no cash Heart, fixed prices and insufficient funds", (
   player.cash = 0;
   assert.equal(book.finish(player, 2, true), null); assert.equal(book.rows[2][0], 0);
 });
+
+test("the Bahamuts' pieces a fight may still drop: those missing, none once a Bahamut is earned", () => {
+  const book = new CollectionBook({}), player = town();
+  const wants = (collection: number) => [1, 2, 3, 4, 5].filter((piece) => book.wants({ collection, piece }));
+  assert.deepEqual(wants(21), [1, 2, 3, 4, 5]);
+  book.found({ collection: 21, piece: 2 });
+  assert.deepEqual(wants(21), [1, 3, 4, 5], "one held doesn't drop again");
+  fill(book, 21);
+  assert.ok(book.finish(player, 21, false));
+  assert.deepEqual(wants(21), [], "the Golden Bahamut can't be earned twice");
+  assert.ok(book.finish(player, 22, true));
+  assert.deepEqual(wants(22), [], "nor the Red one, bought");
+  fill(book, 23);
+  assert.deepEqual(wants(23), [], "a whole Heart");
+  assert.ok(book.finish(player, 23, false));
+  assert.deepEqual(wants(23), [1, 2, 3, 4, 5], "exchanged, the Heart can be found again");
+  fill(book, 9);
+  assert.deepEqual(wants(9), [1, 2, 3, 4, 5], "the other sets repeat");
+});
