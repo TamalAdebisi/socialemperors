@@ -75,9 +75,11 @@ SOURCES.forEach((pieces, collection) => pieces.forEach(([source, rarity], i) => 
  * 1.5 uncommon; a boss or a chest always gives one, a rare one 4 times in
  * 5. A hardcore or god island's rolls give nothing half the time more. A
  * rarity the source has no pieces of gives a commoner one. `random` gives
- * numbers from 0 to 1, as Math.random.
+ * numbers from 0 to 1, as Math.random. `wanted` leaves pieces out, as if the
+ * source had none of them (CollectionBook.wants, on a hardcore or god island).
  */
-export function loot(source: Source, race: string, random: () => number = Math.random): Piece | null {
+export function loot(source: Source, race: string, random: () => number = Math.random,
+  wanted: (piece: Piece) => boolean = () => true): Piece | null {
   if (race === "t") {
     return null;
   }
@@ -88,8 +90,9 @@ export function loot(source: Source, race: string, random: () => number = Math.r
     return null;
   }
   for (const drops = DROPS.get(source)!; rarity < drops.length; rarity++) {
-    if (drops[rarity].length) {
-      return drops[rarity][Math.floor(random() * drops[rarity].length)];
+    const pieces = drops[rarity].filter(wanted);
+    if (pieces.length) {
+      return pieces[Math.floor(random() * pieces.length)];
     }
   }
   return null;

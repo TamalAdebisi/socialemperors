@@ -38,6 +38,11 @@ follow below; status-only receipt edits change no game, art or test file.
 
 ### Current status
 
+- **Only missing pieces on the hard islands (28 December).** A player with
+  both Bahamuts kept finding their pieces while lacking one of the Heart's.
+  Hardcore and god islands now drop only pieces still missing
+  (`CollectionBook.wants`, `rules/collections.ts`), at the same odds a roll.
+  See DECISIONS.md. Test `e2e/tests/battle-pieces.mjs`.
 - **Cheating holes closed (31 October).** A player had two Supreme
   Bahamut Dragons. The server now refuses what no feature of the game
   gives: things sold for cash placed for free, bought where nothing sells

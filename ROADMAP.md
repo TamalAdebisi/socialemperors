@@ -532,7 +532,8 @@ merging the two wait fixes with that separate failure documented.
   - [x] Collection pieces from fights: quests (kills, bosses, the Treasure
         Chest), the Bahamuts' pieces on hardcore and god islands, attacks,
         raids and camps at home, with the original's sources and rolls
-        (owner request, ahead of Beta 2; [CLIENT.md](CLIENT.md#collection-pieces))
+        (owner request, ahead of Beta 2; [CLIENT.md](CLIENT.md#collection-pieces)).
+        On the hard islands only pieces still missing drop (28 December 2026)
   - [x] Units book: original categories, acquired/missing units, cash buying,
         animated details and saved category rewards, desktop/phone
         ([CLIENT.md](CLIENT.md#the-units-book))
